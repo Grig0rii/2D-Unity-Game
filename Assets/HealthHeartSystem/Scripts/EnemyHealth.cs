@@ -15,6 +15,9 @@ public class EnemyHealth : MonoBehaviour
     private bool isInvulnerable = false;
     private bool isDead = false;
 
+    [Header("UI")]
+    public EnemyHealthUI heartsUI; // Ссылка на UI врага
+
     private Animator animator;
     private Rigidbody2D rb;
     private Collider2D col;
@@ -26,27 +29,36 @@ public class EnemyHealth : MonoBehaviour
         col = GetComponent<Collider2D>();
 
         currentHealth = maxHealth;
+
+        // Настройка UI
+        if (heartsUI != null)
+            heartsUI.Setup(this);
     }
+
+    /// <summary>
+    /// Геттер для UI
+    /// </summary>
+    public int CurrentHealth => currentHealth;
 
     /// <summary>
     /// Наносим урон врагу
     /// </summary>
-    /// <param name="damage">Сколько урона</param>
-    /// <param name="collision">Collider игрока (опционально)</param>
     public void TakeDamage(int damage, Collider2D collision = null)
     {
-        if (isInvulnerable || isDead)
-            return;
+        if (isInvulnerable || isDead) return;
 
         // Проверка: если удар сверху, урон не наносим
         if (collision != null)
         {
-            // Если точка контакта игрока выше верхней границы врага — это удар сверху
             if (collision.bounds.min.y > col.bounds.center.y)
                 return;
         }
 
         currentHealth -= damage;
+
+        // Обновляем UI
+        if (heartsUI != null)
+            heartsUI.UpdateHearts();
 
         if (currentHealth <= 0)
         {
@@ -63,14 +75,14 @@ public class EnemyHealth : MonoBehaviour
     {
         isDead = true;
 
-        // 🛑 Полная остановка врага
+        // Полная остановка врага
         rb.linearVelocity = Vector2.zero;
         rb.simulated = false;
 
-        // выключаем коллайдер
+        // Выключаем коллайдер
         col.enabled = false;
 
-        // ❗ Выключаем все скрипты движения и поведения
+        // Отключаем все скрипты движения и поведения (кроме Animator и этого скрипта)
         foreach (MonoBehaviour mb in GetComponents<MonoBehaviour>())
         {
             if (mb != this && !(mb is Animator))
@@ -80,6 +92,10 @@ public class EnemyHealth : MonoBehaviour
         // Анимация смерти
         animator.ResetTrigger("Hurt");
         animator.SetTrigger("Die");
+
+        // Удаляем UI
+        if (heartsUI != null)
+            Destroy(heartsUI.gameObject);
 
         StartCoroutine(DestroyAfterDeath());
     }
@@ -94,10 +110,7 @@ public class EnemyHealth : MonoBehaviour
     private IEnumerator DestroyAfterDeath()
     {
         // Ждём длину анимации смерти
-        yield return new WaitForSeconds(
-            animator.GetCurrentAnimatorStateInfo(0).length
-        );
-
+        yield return new WaitForSeconds(animator.GetCurrentAnimatorStateInfo(0).length);
         Destroy(gameObject);
     }
 
