@@ -8,6 +8,7 @@ TagManager:
   - Enemy
   - Obstacle
   - Ground
+  - Trap
   layers:
   - Default
   - TransparentFX
